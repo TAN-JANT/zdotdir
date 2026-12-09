@@ -1,0 +1,5 @@
+#compdef clear-history
+
+_arguments \
+  '--all[Permanently delete all command history with confirmation]' \
+  '--select[Interactively select history entries to delete via fzf]'

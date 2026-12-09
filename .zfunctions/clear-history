@@ -1,0 +1,58 @@
+#autoload
+# Usage: clear-history [--all | --select]
+
+case "$1" in
+  --all)
+    read -q "REPLY?All permanent Zsh command history will be deleted. Are you sure? [y/N] "
+    echo
+    [[ "$REPLY" =~ ^[Yy]$ ]] || return 1
+
+    local histsize_bak=$HISTSIZE
+    local savehist_bak=$SAVEHIST
+    HISTSIZE=0
+    SAVEHIST=0
+
+    : >| "$HISTFILE"
+    rm -f "${HISTFILE}.LOCK"
+
+    HISTSIZE=$histsize_bak
+    SAVEHIST=$savehist_bak
+    fc -R "$HISTFILE"
+    echo "All permanent history cleared."
+    ;;
+
+  --select)
+    if ! (( $+commands[fzf] )); then
+      echo "fzf is required for interactive selection." >&2
+      return 1
+    fi
+
+    # Multi-select entries with fzf (Tab to mark, Enter to delete)
+    local selected
+    selected=$(fc -rl 1 | fzf -m --height=40% --reverse --prompt="Select commands to delete (Tab: multi-select): ")
+    [[ -z "$selected" ]] && return 0
+
+    # Remove matching entries from HISTFILE
+    local tmpfile=$(mktemp)
+    cp "$HISTFILE" "$tmpfile"
+    while IFS= read -r line; do
+      local cmd="${line#*  }"
+      grep -Fv -- "$cmd" "$tmpfile" > "${tmpfile}.new" && mv "${tmpfile}.new" "$tmpfile"
+    done <<< "$selected"
+
+    mv "$tmpfile" "$HISTFILE"
+    fc -p "$HISTFILE"
+    echo "Selected commands removed from history."
+    ;;
+
+  "")
+    # Default: Clear only the current session's in-memory history
+    fc -p
+    echo "Current session history cleared (persistent file preserved)."
+    ;;
+
+  *)
+    echo "Usage: clear-history [--all | --select]" >&2
+    return 1
+    ;;
+esac

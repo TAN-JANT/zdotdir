@@ -1,0 +1,11 @@
+#compdef hist
+
+local hist_dir="${XDG_STATE_HOME:-$HOME/.local/state}/zsh"
+local -a choices
+
+[[ -f "$PWD/.zsh_history" ]] && choices+=("local")
+for f in "$hist_dir"/history_*(N); do
+  choices+=("${f:t#history_}")
+done
+
+_describe 'history files' choices

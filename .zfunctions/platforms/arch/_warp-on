@@ -1,0 +1,4 @@
+#compdef warp-on
+
+_arguments \
+  '--hot[Enable hotspot routing and firewall rules for wlan1]'

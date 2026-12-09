@@ -1,0 +1,30 @@
+# Start a Wi-Fi hotspot using create_ap and fetch or store the password via secret-tool.
+
+local band="${1:-5}"
+local channel="${2:-36}"
+local ap_iface="${3:-wlan1}"
+local internet_iface="${4:-wlan0}"
+local ssid="${5:-tanjant-hotspot}"
+local password="$6"
+local key_type="${7:-main}"
+
+if [[ -z "$password" ]]; then
+  password=$(secret-tool lookup service hotspot type "$key_type")
+
+  # Prompt and store in keyring if not found
+  if [[ -z "$password" ]]; then
+    echo "No '${key_type}' hotspot password found in keyring."
+    secret-tool store --label="Hotspot Password (${key_type})" service hotspot type "$key_type" || return 1
+    password=$(secret-tool lookup service hotspot type "$key_type")
+  fi
+fi
+
+[[ -z "$password" ]] && return 1
+
+sudo create_ap \
+  --freq-band "$band" \
+  -c "$channel" \
+  "$ap_iface" \
+  "$internet_iface" \
+  "$ssid" \
+  "$password"

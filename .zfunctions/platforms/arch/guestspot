@@ -1,0 +1,4 @@
+#!/bin/zsh
+# Start a guest Wi-Fi hotspot using credentials managed by hotspot.
+
+hotspot 5 36 wlan1 wlan0 tanjant-guest "" guest

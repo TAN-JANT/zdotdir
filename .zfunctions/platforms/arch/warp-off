@@ -1,0 +1,13 @@
+#autoload
+# Usage: warp-off
+
+if ip rule show | grep -q "iif wlan1 lookup main"; then
+  sudo ip rule del iif wlan1 lookup main 2>/dev/null
+  warp-cli disconnect
+  sleep 1
+  sudo systemctl stop warp-svc
+  nmcli -g IP4.DNS dev show wlan0 | awk 'NF {print "nameserver " $1; exit}' | sudo tee /etc/resolv.conf > /dev/null
+  sudo ip route flush cache
+else
+  warp-cli disconnect && sudo systemctl stop warp-svc
+fi

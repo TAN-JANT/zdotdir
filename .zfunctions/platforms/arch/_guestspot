@@ -1,0 +1,4 @@
+#compdef guestspot
+
+# guestspot takes no arguments; disable default file completion
+_nothing

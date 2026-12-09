@@ -1,0 +1,21 @@
+#autoload
+# Usage: warp-on [--hot]
+
+if [[ "$1" == "--hot" ]]; then
+  nmcli device reapply wlan0 2>/dev/null
+  echo "nameserver 1.1.1.1" | sudo tee /etc/resolv.conf > /dev/null
+
+  sudo systemctl start warp-svc
+  until warp-cli status &>/dev/null; do sleep 0.2; done
+
+  warp-cli connect
+  until warp-cli status | grep -q "Connected"; do sleep 0.5; done
+
+  sudo nft insert rule inet cloudflare-warp input iifname "wlan1" accept
+  local warp_prio=$(ip rule show | awk '/lookup 65743/ {sub(":", "", $1); print $1; exit}')
+  if [[ -n "$warp_prio" ]]; then
+    sudo ip rule add iif wlan1 lookup main priority $((warp_prio - 1))
+  fi
+else
+  sudo systemctl start warp-svc && sleep 0.2 && warp-cli connect
+fi

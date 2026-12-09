@@ -1,0 +1,40 @@
+# Switch active Zsh history between state files and local directory history.
+
+local hist_dir="${XDG_STATE_HOME:-$HOME/.local/state}/zsh"
+[[ -d "$hist_dir" ]] || mkdir -p "$hist_dir"
+
+# List available history files when called without arguments
+if [[ -z "$1" ]]; then
+  echo "Active: ${HISTFILE:t}"
+  echo "Available:"
+  [[ -f "$PWD/.zsh_history" ]] && echo "  - local (./.zsh_history)"
+  for f in "$hist_dir"/history_*(N); do
+    echo "  - ${f:t#history_}"
+  done
+  return 0
+fi
+
+local target
+if [[ "$1" == "local" || "$1" == "." ]]; then
+  target="$PWD/.zsh_history"
+else
+  # Avoid double prefix if user types 'hist history_work' instead of 'hist work'
+  local name="${1#history_}"
+  target="${hist_dir}/history_${name}"
+fi
+
+[[ "$HISTFILE" == "$target" ]] && return 0
+
+# 1. Flush current session's new commands to the OLD history file
+[[ -n "$HISTFILE" ]] && fc -AI "$HISTFILE"
+
+# 2. Clear current in-memory history list without touching disk
+local orig_histsize=$HISTSIZE
+HISTSIZE=0
+HISTSIZE=$orig_histsize
+
+# 3. Point HISTFILE to the new target and load its entries into memory
+export HISTFILE="$target"
+[[ -f "$HISTFILE" ]] && fc -R "$HISTFILE"
+
+echo "Switched history to: ${HISTFILE:t}"
